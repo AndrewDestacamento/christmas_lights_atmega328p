@@ -81,7 +81,7 @@ main_loop:
           
 
 end_main:
-          rjmp      main_loop
+          rjmp      main_loop           ; main_loop
 
 t1_init:
           clr       r16                 ; start counter at 0
@@ -104,6 +104,7 @@ t1_init:
           ret                           ; t1_init
 
 t1_ctc_isr:
+          ; TODO---------------------------------------------------------------------------------
           in        r16, PIND           ; toggle by XOR-ing PB5
           ldi       r17, 0b11111111
           eor       r16, r17
@@ -111,6 +112,7 @@ t1_ctc_isr:
           in        r16, PINB           ; toggle by XOR-ing PB5
           eor       r16, r17
           out       PORTB, r16
+          ; TODO---------------------------------------------------------------------------------
           reti                          ; t1_ctc_isr
 
 button_isr:
@@ -128,21 +130,24 @@ end_button_isr:
           pop       r16
           out       SREG, r16
           pop       r16
-          reti
+          reti                ; button_isr
           
 pattern_0:
           ; By Andrew D.
           ; all LEDs on
+
+          ; turn on D3-D7
           ldi       r16, 0b11111000
           out       PORTB, r16
+          ; turn on D8-D13
           ldi       r16, 0b00111111
           out       PORTD, r16
-          ret
+          ret                 ; pattern_0
           
 pattern_1:
           ; By Amy A.
-          ret
+          ret                 ; pattern_1
           
 pattern_2:
           ; By Jake C.
-          ret
+          ret                 ; pattern_2
