@@ -1,0 +1,139 @@
+/*
+ * christmas_lights.asm
+ *
+ *  Created : 2026-11-22 20:57:28
+ *  Author  : Team 6 (Amy Avila, Andrew Destacamento, Jake Castillo)
+ *  Desc    : "Christmas Lights" Team Project
+ *
+ * label: mnemonic  operators                     ; comments
+ */ 
+
+ .equ     MAX_PATTERNS,       5               ; max index is MAX_PATTERNS - 1 
+; r16 is a temp variable for loading immediates
+; r24 is the pattern index
+
+          ; Vector table
+; reset vector
+.org      0x0000                        
+          jmp       main
+; button to increment the pattern
+.org      INT1addr                      
+          jmp       button_isr
+; Timer/Counter1 Compare Match A
+.org      OC1Aaddr                      
+          jmp       t1_ctc_isr
+; end vector table
+.org      INT_VECTORS_SIZE              
+
+
+ main:
+          ; Initialize Stack Pointer (SP)
+          ldi       r16, high(RAMEND)   
+          out       SPH, r16
+          ldi       r16, low(RAMEND)
+          out       SPL, r16
+          
+                    ; GPIO setup
+          ; button input on Digital 2
+          ; LED output on Digital 3-7
+          ldi       r16, 0b11111000
+          out       DDRB, r16
+
+          ; LED pin output on Digital 8-13
+          ldi       r16, 0b00111111
+          out       DDRD, r16
+
+          ; button input high (with power) on Digital 2
+          ; LED pin output low (no power) on Digital 3-7
+          ldi       r16, 0b00100000
+          out       PORTB, r16
+
+          ; LED pin output low (no power) on Digital 8-13
+          ldi       r16, 0b00000000
+          out       PORTD, r16
+
+          ; external mask register
+          ; button on INT1
+          sbi       EIMSK, INT1
+
+          ; external control register
+          ; INT1 falling edge
+          ldi       r16, (1<<ISC11)
+          sts       EICRA, r16
+
+          ; enable timer 1
+          call      t1_init
+          
+          ; enable global interupts
+          sei
+
+main_loop:
+          cpi       r24, 0
+          breq      pattern_0
+          cpi       r24, 1
+          breq      pattern_1
+          cpi       r24, 2
+          breq      pattern_2
+          cpi       r24, 3
+          breq      pattern_3
+          cpi       r24, 4
+          breq      pattern_4
+          
+
+end_main:
+          rjmp      main_loop
+
+t1_init:
+          clr       r16                 ; start counter at 0
+          sts       TCNT1H, r16
+          sts       TCNT1L, r16
+
+          ldi       r16, high(62499)    ; 1 s = (62499 + 1) x 16 us
+          sts       OCR1AH, r16         ; count up to match value
+          ldi       r16, low(62499)
+          sts       OCR1AL, r16
+
+          clr       r16                 ; CTC part 1
+          sts       TCCR1A, r16
+          ldi       r16, (1 << WGM12) | (1 << CS12)         ; CTC part 2, prescaler = 256x
+          sts       TCCR1B, r16         ; clock starts
+
+          ldi       r16, (1<<OCIE1A)    ; source enable
+          sts       TIMSK1, r16
+
+          ret                           ; t1_init
+
+t1_ctc_isr:
+          in        r16, PIND           ; toggle by XOR-ing PB5
+          ldi       r17, 0b11111111
+          eor       r16, r17
+          out       PORTD, r16
+          in        r16, PINB           ; toggle by XOR-ing PB5
+          eor       r16, r17
+          out       PORTB, r16
+          reti                          ; t1_ctc_isr
+
+button_isr:
+          push      r16
+          in        r16, SREG
+          push      r16
+
+          inc       r24
+          cpi       r24, MAX_PATTERNS
+          brlo      end_button_isr
+
+          subi      r24, MAX_PATTERNS
+
+end_button_isr:
+          pop       r16
+          out       SREG, r16
+          pop       r16
+          reti
+          
+pattern_0:
+          ; all LEDs on
+          ldi       r16, 0b11111000
+          out       PORTB, r16
+          ldi       r16, 0b00111111
+          out       PORTD, r16
+          ret
