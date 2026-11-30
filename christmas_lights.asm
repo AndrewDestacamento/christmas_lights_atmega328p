@@ -131,9 +131,18 @@ end_button_isr:
           reti
           
 pattern_0:
+          ; By Andrew D.
           ; all LEDs on
           ldi       r16, 0b11111000
           out       PORTB, r16
           ldi       r16, 0b00111111
           out       PORTD, r16
+          ret
+          
+pattern_1:
+          ; By Amy A.
+          ret
+          
+pattern_2:
+          ; By Jake C.
           ret
