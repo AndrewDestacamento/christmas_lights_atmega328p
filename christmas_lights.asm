@@ -8,7 +8,7 @@
  * label: mnemonic  operators                     ; comments
  */ 
 
- .equ     MAX_PATTERNS,       5               ; max index is MAX_PATTERNS - 1 
+ .equ     MAX_PATTERNS =       3               ; max index is MAX_PATTERNS - 1 
 ; r16 is a temp variable for loading immediates
 ; r24 is the pattern index
 
@@ -74,10 +74,6 @@ main_loop:
           breq      pattern_1
           cpi       r24, 2
           breq      pattern_2
-          cpi       r24, 3
-          breq      pattern_3
-          cpi       r24, 4
-          breq      pattern_4
           
 
 end_main:
@@ -97,9 +93,6 @@ t1_init:
           sts       TCCR1A, r16
           ldi       r16, (1 << WGM12) | (1 << CS12)         ; CTC part 2, prescaler = 256x
           sts       TCCR1B, r16         ; clock starts
-
-          ldi       r16, (1<<OCIE1A)    ; source enable
-          sts       TIMSK1, r16
 
           ret                           ; t1_init
 
@@ -136,6 +129,14 @@ pattern_0:
           ; By Andrew D.
           ; all LEDs on
 
+          ; disable timer 1 ISRs
+          ldi       r16, (0<<OCIE1A)
+          sts       TIMSK1, r16
+
+          ; enable timer 1 ISRs
+          ;ldi       r16, (1<<OCIE1A)
+          ;sts       TIMSK1, r16
+
           ; turn on D3-D7
           ldi       r16, 0b11111000
           out       PORTB, r16
@@ -146,8 +147,18 @@ pattern_0:
           
 pattern_1:
           ; By Amy A.
+
+          ; enable timer 1 ISRs
+          ;ldi       r16, (1<<OCIE1A)
+          ;sts       TIMSK1, r16
+
           ret                 ; pattern_1
           
 pattern_2:
           ; By Jake C.
+
+          ; enable timer 1 ISRs
+          ;ldi       r16, (1<<OCIE1A)
+          ;sts       TIMSK1, r16
+
           ret                 ; pattern_2
