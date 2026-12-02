@@ -8,7 +8,7 @@
  * label: mnemonic  operators                     ; comments
  */ 
 
- .equ     MAX_PATTERNS =       5               ; max index is MAX_PATTERNS - 1 
+ .equ     MAX_PATTERNS =       7               ; max index is MAX_PATTERNS - 1 
 ; r16 is a temp variable for loading immediates
 ; r24 is the pattern index
 ; r23:r22 corresponds to PORTB:PORTD to modify the LED toggle in the timer ISR
@@ -55,7 +55,7 @@
           ; button on INT0
           sbi       EIMSK, INT0
           ; external control register
-          ; INT0 falling edge
+          ; INT0 falling edge: INT01:INT00 = 1:0
           ldi       r16, (1<<ISC01)
           sts       EICRA, r16
 
@@ -64,7 +64,6 @@
           
           ; enable global interupts
           sei
-          
 
           ; R23:R22 = PORTB:PORTD toggles
           ldi       r23, 0b00111111
@@ -72,31 +71,41 @@
           ; clear R24 in case
           clr       r24
 main_loop:
+          ; disable timer 1 ISRs
+          ; explicitly enabled in patterns
+          ldi       r16, (0<<OCIE1A)
+          sts       TIMSK1, r16
+
+check_0:
           cpi       r24, 0
           brne      check_1
-          call      pattern_0
-          rjmp      end_main
+          jmp       pattern_0
 check_1:
           cpi       r24, 1
           brne      check_2
-          call      pattern_1
-          rjmp      end_main
+          jmp       pattern_1
 check_2:
           cpi       r24, 2
           brne      check_3
-          call      pattern_2
-          rjmp      end_main
+          jmp       pattern_2
 check_3:
           cpi       r24, 3
           brne      check_4
-          call      pattern_3
-          rjmp      end_main
+          jmp       pattern_3
 check_4:
           cpi       r24, 4
           brne      check_5
-          call      pattern_4
-          rjmp      end_main
+          jmp       pattern_4
 check_5:
+          cpi       r24, 5
+          brne      check_6
+          jmp       pattern_5
+check_6:
+          cpi       r24, 6
+          brne      check_7
+          jmp       pattern_6
+check_7:
+
 end_main:
           rjmp      main_loop ; main_loop
 
@@ -127,21 +136,18 @@ t1_ctc_isr:
           push      r16
           in        r16, SREG
           push      r16
-          push      r17
           
-          ; toggle D8-D13 lights with an XOR
+          ; toggle Digital 8-13 lights with an XOR
           in        r16, PINB
           eor       r16, r23
           out       PORTB, r16
-          ; toggle D3-D7 lights with an XOR
+          ; toggle Digital 3-7 lights with an XOR
           ; keep D2 enabled
           in        r16, PIND
           eor       r16, r22
-          ldi       r17, 0b00000100
-          or        r16, r17
+          ori       r16, 0b00000100
           out       PORTD, r16
 
-          pop       r17
           pop       r16
           out       SREG, r16
           pop       r16
@@ -155,23 +161,11 @@ button_isr:
           push      r18
           push      r19
 
-          
-          ; 0.260 s debounce = (16 * 255 * 255) loops * ~4 instructions/loop
-          ldi       r19, 16
-layer_1:
-          ldi       r18, 255
-layer_2:
-          ldi       r17, 255
-layer_3:
-          dec       r17
-          brne      layer_3
-          dec       r18
-          brne      layer_2
-          dec       r19
-          brne      layer_1
+          ; This isn't a long loop, so it's probably fine to keep it in an ISR
+          call      debounce_timer
 
+          ; clear the flag register due to debounce
           sbi       EIFR, INT0
-
 
           ; increment patten index, wrap around to 0 early
           inc       r24
@@ -187,101 +181,185 @@ end_button_isr:
           out       SREG, r16
           pop       r16
           reti                ; button_isr
+
+debounce_timer:
+          ; 0.260 s debounce = (16 * 255 * 255) loops * ~4 instructions/loop
+          ldi       r19, 16
+layer_1:
+          ldi       r18, 255
+layer_2:
+          ldi       r17, 255
+layer_3:
+          dec       r17
+          brne      layer_3
+          dec       r18
+          brne      layer_2
+          dec       r19
+          brne      layer_1
+          ret                 ; debounce_timer
           
 pattern_0:
           ; By Andrew D.
           ; all LEDs on
-
-          ; disable timer 1 ISRs
-          ldi       r16, (0<<OCIE1A)
-          sts       TIMSK1, r16
           
-          ; turn on D8-D13
+          ; turn on Digital 8-13
           ldi       r16, 0b00111111
           out       PORTB, r16
-          ; turn on D3-D7
+          ; turn on Digital 3-7
           ; keep D2 enabled
           ldi       r16, 0b11111100
           out       PORTD, r16
 
-          ret                 ; pattern_0
+pattern_0_loop:
+          cpi       r24, 0
+          breq      pattern_0_loop
+
+          jmp       main_loop           ; pattern_0
           
 pattern_1:
-          ; By Andrew D.
-          ; all red LEDs on
+          ; By Amy A.
+          ; blink all LEDs
+          
+          ; toggle every LED in Digital 3-13
+          ldi       r23, 0b00111111
+          ldi       r22, 0b11111000
 
-          ; disable timer 1 ISRs
-          ldi       r16, (0<<OCIE1A)
+          ; enable timer 1 ISRs
+          ldi       r16, (1<<OCIE1A)
           sts       TIMSK1, r16
           
-          ; odd LEDs in D8-D13
-          ldi       r16, 0b00101010
-          out       PORTB, r16
-          ; odd LEDs D3-D7
-          ; keep D2 enabled
-          ldi       r16, 0b10101100
-          out       PORTD, r16
+pattern_1_loop:
+          cpi       r24, 1
+          breq      pattern_1_loop
 
-          ret                 ; pattern_1
+          jmp       main_loop           ; pattern_1
           
 pattern_2:
           ; By Andrew D.
+          ; all red LEDs on
+          
+          ; odd LEDs in Digital 8-13
+          ldi       r16, 0b00101010
+          out       PORTB, r16
+          ; odd LEDs Digital 3-7
+          ; keep D2 enabled
+          ldi       r16, 0b10101100
+          out       PORTD, r16
+          
+pattern_2_loop:
+          cpi       r24, 2
+          breq      pattern_2_loop
+
+          jmp       main_loop           ; pattern_2
+          
+pattern_3:
+          ; By Amy A.
           ; blink red LEDs
           
-          ; toggle every odd LED in D3-D13
+          ; toggle every odd LED in Digital 3-13
           ldi       r23, 0b00101010
           ldi       r22, 0b10101000
 
           ; enable timer 1 ISRs
           ldi       r16, (1<<OCIE1A)
           sts       TIMSK1, r16
-
-          ret                 ; pattern_2
           
-pattern_3:
-          ; By Andrew D.
-          ; all green LEDs on
+pattern_3_loop:
+          cpi       r24, 3
+          breq      pattern_3_loop
 
-          ; disable timer 1 ISRs
-          ldi       r16, (0<<OCIE1A)
-          sts       TIMSK1, r16
-          
-          ; even LEDs in D8-D13
-          ldi       r16, 0b00010101
-          out       PORTB, r16
-          ; even LEDs D3-D7
-          ; keep D2 enabled
-          ldi       r16, 0b01010100
-          out       PORTD, r16
-
-          ret                 ; pattern_3
+          jmp       main_loop           ; pattern_3
           
 pattern_4:
           ; By Andrew D.
+          ; all green LEDs on
+          
+          ; even LEDs in Digital 8-13
+          ldi       r16, 0b00010101
+          out       PORTB, r16
+          ; even LEDs Digital 3-7
+          ; keep D2 enabled
+          ldi       r16, 0b01010100
+          out       PORTD, r16
+          
+pattern_4_loop:
+          cpi       r24, 4
+          breq      pattern_4_loop
+
+          jmp       main_loop           ; pattern_4
+          
+pattern_5:
+          ; By Amy A.
           ; blink green LEDs
           
-          ; toggle every even LED in D3-D13
+          ; toggle every even LED in Digital 3-13
           ldi       r23, 0b00010101
           ldi       r22, 0b01010000
 
           ; enable timer 1 ISRs
           ldi       r16, (1<<OCIE1A)
           sts       TIMSK1, r16
+          
+pattern_5_loop:
+          cpi       r24, 5
+          breq      pattern_5_loop
 
-          ret                 ; pattern_4
-
-pattern_5:
-          ; By Jake C.
-          ; red to green increasing light
-
-          ret                 ; pattern_5
+          jmp       main_loop           ; pattern_5
 
 pattern_6:
-          ; By Amy A.
+          ; By Jake C.
+          ; ascending lights
 
-          ; enable timer 1 ISRs
-          ;ldi       r16, (1<<OCIE1A)
-          ;sts       TIMSK1, r16
+          ; clear LEDs
+          ; keep D2 powered
+          clr       r16
+          out       PORTB, r16
+          ldi       r16, 0b00000100
+          out       PORTD, r16
 
-          ret                 ; pattern_6
-         
+          ; increase from Digital 3-7
+          ldi       r16, 0b00001100
+          out       PORTD, r16
+          call      debounce_timer
+          ldi       r16, 0b00010100
+          out       PORTD, r16
+          call      debounce_timer
+          ldi       r16, 0b00100100
+          out       PORTD, r16
+          call      debounce_timer
+          ldi       r16, 0b01000100
+          out       PORTD, r16
+          call      debounce_timer
+          ldi       r16, 0b10000100
+          out       PORTD, r16
+          call      debounce_timer
+
+          ; reset Digital 3-7
+          ldi       r16, 0b00000100
+          out       PORTD, r16
+
+          ; increase from Digital 8-13
+          ldi       r16, 0b00000001
+          out       PORTB, r16
+          call      debounce_timer
+          ldi       r16, 0b00000010
+          out       PORTB, r16
+          call      debounce_timer
+          ldi       r16, 0b00000100
+          out       PORTB, r16
+          call      debounce_timer
+          ldi       r16, 0b00001000
+          out       PORTB, r16
+          call      debounce_timer
+          ldi       r16, 0b00010000
+          out       PORTB, r16
+          call      debounce_timer
+          ldi       r16, 0b00100000
+          out       PORTB, r16
+          call      debounce_timer
+          
+pattern_6_loop:
+          cpi       r24, 6
+          breq      pattern_6
+
+          jmp       main_loop           ; pattern_6
