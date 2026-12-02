@@ -8,7 +8,7 @@
  * label: mnemonic  operators                     ; comments
  */ 
 
- .equ     MAX_PATTERNS =       8               ; max index is MAX_PATTERNS - 1 
+ .equ     MAX_PATTERNS =      9                   ; max index is MAX_PATTERNS - 1 
 ; r16 is a temp variable for loading immediates
 ; r24 is the pattern index
 ; r23:r22 corresponds to PORTB:PORTD to modify the LED toggle in the timer ISR
@@ -109,6 +109,10 @@ check_7:
           brne      check_8
           jmp       pattern_7
 check_8:
+          cpi       r24, 8
+          brne      check_9
+          jmp       pattern_8
+check_9:
 
 end_main:
           rjmp      main_loop ; main_loop
@@ -403,3 +407,94 @@ pattern_7_loop:
           breq      pattern_7
 
           jmp       main_loop           ; pattern_7
+
+pattern_8:
+          ; By jake castillo
+          ; every 5 lights
+
+          ; clear LEDs
+          ; keep D2 powered
+          clr       r16
+          out       PORTB, r16
+          ldi       r16, 0b00000100
+          out       PORTD, r16
+          
+          ; Digital 8
+          ldi       r16, 0b00000001
+          out       PORTB, r16
+          call      debounce_timer
+          clr       r16
+          out       PORTB, r16
+          ; Digital 3
+          ldi       r16, 0b00001100
+          out       PORTD, r16
+          call      debounce_timer
+          ldi       r16, 0b00000100
+          out       PORTD, r16
+          
+          ; Digital 9
+          ldi       r16, 0b00000010
+          out       PORTB, r16
+          call      debounce_timer
+          clr       r16
+          out       PORTB, r16
+          ; Digital 4
+          ldi       r16, 0b00010100
+          out       PORTD, r16
+          call      debounce_timer
+          ldi       r16, 0b00000100
+          out       PORTD, r16
+          
+          ; Digital 10
+          ldi       r16, 0b00000100
+          out       PORTB, r16
+          call      debounce_timer
+          clr       r16
+          out       PORTB, r16
+          ; Digital 5
+          ldi       r16, 0b00100100
+          out       PORTD, r16
+          call      debounce_timer
+          ldi       r16, 0b00000100
+          out       PORTD, r16
+          
+          ; Digital 11
+          ldi       r16, 0b00001000
+          out       PORTB, r16
+          call      debounce_timer
+          clr       r16
+          out       PORTB, r16
+          ; Digital 6
+          ldi       r16, 0b01000100
+          out       PORTD, r16
+          call      debounce_timer
+          ldi       r16, 0b00000100
+          out       PORTD, r16
+          
+          ; Digital 12
+          ldi       r16, 0b00010000
+          out       PORTB, r16
+          call      debounce_timer
+          clr       r16
+          out       PORTB, r16
+          ; Digital 7
+          ldi       r16, 0b10000100
+          out       PORTD, r16
+          call      debounce_timer
+          ldi       r16, 0b00000100
+          out       PORTD, r16
+
+          ; Digital 13
+          ldi       r16, 0b00100000
+          out       PORTB, r16
+          call      debounce_timer
+          clr       r16
+          out       PORTB, r16
+          ; Digital 8 continued on next loop
+
+pattern_8_loop:
+          cpi       r24, 8
+          brne      pattern_8_exit
+          jmp       pattern_8
+pattern_8_exit:
+          jmp       main_loop           ; pattern_8
