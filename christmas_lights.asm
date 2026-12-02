@@ -106,11 +106,12 @@ t1_init:
           sts       TCNT1H, r16
           sts       TCNT1L, r16
 
-          ; 1 second on CTC
-          ; 1 s = (62499 + 1) x 16 us
-          ldi       r16, high(62499)
+          ; 0.667 seconds on CTC
+          ; about the same as a car blinker
+          ; 0.667 s = (41666 + 1) x 16 us
+          ldi       r16, high(41666)
           sts       OCR1AH, r16
-          ldi       r16, low(62499)
+          ldi       r16, low(41666)
           sts       OCR1AL, r16
 
           ; CTC setup
@@ -155,8 +156,8 @@ button_isr:
           push      r19
 
           
-
-          ldi       r19, 2
+          ; 0.260 s debounce = (16 * 255 * 255) loops * ~4 instructions/loop
+          ldi       r19, 16
 layer_1:
           ldi       r18, 255
 layer_2:
