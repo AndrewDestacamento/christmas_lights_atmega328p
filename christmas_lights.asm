@@ -330,6 +330,10 @@ pattern_6:
           call      debounce_timer
           call      debounce_timer
           call      debounce_timer
+
+          ; early exit about halfway
+          cpi       r24, 6
+          brne      pattern_6_exit
           
           ; even LEDs in Digital 8-13
           ldi       r16, 0b00010101
@@ -344,10 +348,10 @@ pattern_6:
           call      debounce_timer
           call      debounce_timer
           
-pattern_6_loop:
           cpi       r24, 6
-          breq      pattern_6
-
+          brne      pattern_6_exit
+          rjmp      pattern_6
+pattern_6_exit:
           jmp       main_loop           ; pattern_6
 
 pattern_7:
@@ -382,6 +386,10 @@ pattern_7:
           ldi       r16, 0b00000100
           out       PORTD, r16
 
+          ; early exit about halfway
+          cpi       r24, 7
+          brne      pattern_7_exit
+
           ; increase from Digital 8-13
           ldi       r16, 0b00000001
           out       PORTB, r16
@@ -402,10 +410,10 @@ pattern_7:
           out       PORTB, r16
           call      debounce_timer
           
-pattern_7_loop:
           cpi       r24, 7
-          breq      pattern_7
-
+          brne      pattern_7_exit
+          rjmp      pattern_7
+pattern_7_exit:
           jmp       main_loop           ; pattern_7
 
 pattern_8:
@@ -457,6 +465,10 @@ pattern_8:
           call      debounce_timer
           ldi       r16, 0b00000100
           out       PORTD, r16
+
+          ; early exit about halfway
+          cpi       r24, 8
+          brne      pattern_8_exit
           
           ; Digital 11
           ldi       r16, 0b00001000
@@ -492,7 +504,6 @@ pattern_8:
           out       PORTB, r16
           ; Digital 8 continued on next loop
 
-pattern_8_loop:
           cpi       r24, 8
           brne      pattern_8_exit
           jmp       pattern_8
