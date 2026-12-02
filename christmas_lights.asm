@@ -221,7 +221,7 @@ pattern_0_loop:
           jmp       main_loop           ; pattern_0
           
 pattern_1:
-          ; By Amy A.
+          ; By Amy Avila
           ; blink all LEDs
           
           ; toggle every LED in Digital 3-13
@@ -257,7 +257,7 @@ pattern_2_loop:
           jmp       main_loop           ; pattern_2
           
 pattern_3:
-          ; By Amy A.
+          ; By Amy Avila
           ; blink red LEDs
           
           ; toggle every odd LED in Digital 3-13
@@ -311,7 +311,7 @@ pattern_5_loop:
           jmp       main_loop           ; pattern_5
 
 pattern_6:
-          ; By Jake C.
+          ; By jake castillo
           ; alternating lights
           
           ; odd LEDs in Digital 8-13
@@ -347,7 +347,7 @@ pattern_6_loop:
           jmp       main_loop           ; pattern_6
 
 pattern_7:
-          ; By Jake C.
+          ; By jake castillo
           ; ascending lights
 
           ; clear LEDs
