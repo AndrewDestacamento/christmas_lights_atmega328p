@@ -8,7 +8,7 @@
  * label: mnemonic  operators                     ; comments
  */ 
 
- .equ     MAX_PATTERNS =       7               ; max index is MAX_PATTERNS - 1 
+ .equ     MAX_PATTERNS =       8               ; max index is MAX_PATTERNS - 1 
 ; r16 is a temp variable for loading immediates
 ; r24 is the pattern index
 ; r23:r22 corresponds to PORTB:PORTD to modify the LED toggle in the timer ISR
@@ -105,6 +105,10 @@ check_6:
           brne      check_7
           jmp       pattern_6
 check_7:
+          cpi       r24, 7
+          brne      check_8
+          jmp       pattern_7
+check_8:
 
 end_main:
           rjmp      main_loop ; main_loop
@@ -308,6 +312,42 @@ pattern_5_loop:
 
 pattern_6:
           ; By Jake C.
+          ; alternating lights
+          
+          ; odd LEDs in Digital 8-13
+          ldi       r16, 0b00101010
+          out       PORTB, r16
+          ; odd LEDs Digital 3-7
+          ; keep D2 enabled
+          ldi       r16, 0b10101100
+          out       PORTD, r16
+
+          call      debounce_timer
+          call      debounce_timer
+          call      debounce_timer
+          call      debounce_timer
+          
+          ; even LEDs in Digital 8-13
+          ldi       r16, 0b00010101
+          out       PORTB, r16
+          ; even LEDs Digital 3-7
+          ; keep D2 enabled
+          ldi       r16, 0b01010100
+          out       PORTD, r16
+          
+          call      debounce_timer
+          call      debounce_timer
+          call      debounce_timer
+          call      debounce_timer
+          
+pattern_6_loop:
+          cpi       r24, 6
+          breq      pattern_6
+
+          jmp       main_loop           ; pattern_6
+
+pattern_7:
+          ; By Jake C.
           ; ascending lights
 
           ; clear LEDs
@@ -358,8 +398,8 @@ pattern_6:
           out       PORTB, r16
           call      debounce_timer
           
-pattern_6_loop:
-          cpi       r24, 6
-          breq      pattern_6
+pattern_7_loop:
+          cpi       r24, 7
+          breq      pattern_7
 
-          jmp       main_loop           ; pattern_6
+          jmp       main_loop           ; pattern_7
